@@ -1,1 +1,2 @@
-# machinefile-install-action
+Machinefile install action
+==========================

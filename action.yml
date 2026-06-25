@@ -1,0 +1,44 @@
+name: "Machinefile installer"
+description: "A simple Dockerfile/Containerfile interpreter to set up the local machine"
+author: "Gerard Braad <me@gbraad.nl>"
+inputs:
+  version:
+    description: 'Version of machinefile to download'
+    required: false
+    default: '0.9.0'
+  binarypath:
+    description: 'Path to the machinefile binary'
+    required: false
+    default: ''
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Machinefile executor
+      id: setup
+      shell: bash
+      run: |
+        VERSION="${{ inputs.version }}"
+        DOWNLOAD_BASEURL="https://github.com/ducttape-infra/Machinefile/releases/download/${VERSION}"
+
+        arch=$(uname -m)
+        if [[ "$arch" == "x86_64" ]]; then
+          DOWNLOAD_URL="${DOWNLOAD_BASEURL}/linux-amd64.tar.gz"
+        elif [[ "$arch" == "aarch64" ]]; then
+          DOWNLOAD_URL="${DOWNLOAD_BASEURL}/linux-arm64.tar.gz"
+        else
+          echo "::error::Unsupported architecture: $arch. Only x86_64 and aarch64 are supported."
+          exit 1
+        fi
+
+        echo "Downloading Machinefile executor from $DOWNLOAD_URL"
+        mkdir -p /tmp/machinefile-executor
+        curl -sSL $DOWNLOAD_URL | tar -xz -C /tmp/machinefile-executor
+        chmod +x /tmp/machinefile-executor/machinefile
+        echo "Downloaded and extracted Machinefile executor binary"
+
+        sudo /tmp/machinefile-executor/machinefile /usr/sbin/machinefile
+        rm -rf /tmp/machinefile-executor/
+        BINARY_PATH="/usr/sbin/machinefile"
+        echo "Installed Machinefile executor binary to /usr/sbin"
+
+        echo "MACHINEFILE=$BINARY_PATH" >> $GITHUB_ENV
